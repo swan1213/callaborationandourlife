@@ -2,7 +2,7 @@ import { after, NextResponse } from "next/server";
 import { handler, HttpError, requireUser } from "@/lib/auth";
 import { Message, MessageRead } from "@/lib/models/Message";
 import { User } from "@/lib/models/User";
-import { isOurCloudinaryUrl, SCREENSHOT_FOLDER } from "@/lib/cloudinary";
+import { isOurUploadUrl, SCREENSHOT_FOLDER } from "@/lib/uploads";
 import { oid } from "@/lib/query";
 import { appUrl, sendEmail } from "@/lib/email";
 import { messageEmail } from "@/lib/messageEmails";
@@ -50,7 +50,7 @@ export const POST = handler(async (req: Request) => {
   const folder = `${SCREENSHOT_FOLDER}/${admin._id}/`;
   const images = ((b.images as { url?: string; publicId?: string }[]) ?? []).map((i) => ({ url: String(i?.url ?? ""), publicId: String(i?.publicId ?? "") }));
   if (images.length > 10) throw new HttpError(400, "Attach at most 10 images");
-  if (images.some((i) => !isOurCloudinaryUrl(i.url) || !i.publicId.startsWith(folder) || !i.url.includes(`/${i.publicId}`))) throw new HttpError(400, "Invalid image");
+  if (images.some((i) => !isOurUploadUrl(i.url) || !i.publicId.startsWith(folder) || !i.url.includes(`/${i.publicId}`))) throw new HttpError(400, "Invalid image");
 
   // Active accounts in the chosen groups plus the chosen people.
   const who: Record<string, unknown> = { status: "approved", $or: [{ role: { $in: roles } }, { _id: { $in: userIds } }] };

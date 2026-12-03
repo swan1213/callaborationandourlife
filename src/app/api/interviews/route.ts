@@ -5,7 +5,7 @@ import { Profile } from "@/lib/models/Profile";
 import { User } from "@/lib/models/User";
 import { Application } from "@/lib/models/Application";
 import { getSettings } from "@/lib/models/Settings";
-import { isOurCloudinaryUrl, SCREENSHOT_FOLDER } from "@/lib/cloudinary";
+import { isOurUploadUrl, SCREENSHOT_FOLDER } from "@/lib/uploads";
 import { oid } from "@/lib/query";
 import { isValidTimeZone } from "@/lib/tz";
 import { chainInfo, interviewVisibility, maybeRunInterviewSweep, notifyNewRequest, roleKey } from "@/lib/interviews";
@@ -92,12 +92,12 @@ export const POST = handler(async (req: Request) => {
   const duration = Math.round(Number(b.durationMinutes) || 60);
   if (duration < 5 || duration > 480) throw new HttpError(400, "Interview length must be between 5 and 480 minutes");
 
-  // Screenshot(s) of the interview email, uploaded by this user (see /api/cloudinary/sign).
+  // Screenshot(s) of the interview email, uploaded by this user (see /api/uploads/sign).
   const folder = `${SCREENSHOT_FOLDER}/${user._id}/`;
   const screenshots = ((b.screenshots as { url?: string; publicId?: string }[]) ?? []).map((s) => ({ url: String(s?.url ?? ""), publicId: String(s?.publicId ?? "") }));
   if (!screenshots.length) throw new HttpError(400, "Attach a screenshot of the interview email");
   if (screenshots.length > 5) throw new HttpError(400, "Attach at most 5 screenshots");
-  if (screenshots.some((s) => !isOurCloudinaryUrl(s.url) || !s.publicId.startsWith(folder) || !s.url.includes(`/${s.publicId}`)))
+  if (screenshots.some((s) => !isOurUploadUrl(s.url) || !s.publicId.startsWith(folder) || !s.url.includes(`/${s.publicId}`)))
     throw new HttpError(400, "Invalid screenshot");
 
   // Required: the submitted application (resume + job posting) this interview is for.

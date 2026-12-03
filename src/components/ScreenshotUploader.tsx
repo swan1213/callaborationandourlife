@@ -3,12 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { CircleAlert, Upload } from "lucide-react";
 import { api, Spinner } from "./ui";
-
-type Sign = { cloudName: string; apiKey: string; timestamp: number; folder: string; signature: string };
+import { uploadImage } from "@/lib/uploadImage";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 
-/** Uploads screenshots straight to Cloudinary, then attaches them to the application (the bidder then clicks Submit). */
+/** Uploads screenshots straight to image storage (Cloudinary, or ImageKit as the fallback), then attaches them to the application (the bidder then clicks Submit). */
 export default function ScreenshotUploader({
   applicationId,
   onUploaded,
@@ -33,19 +32,10 @@ export default function ScreenshotUploader({
     try {
       for (const file of images) {
         if (file.size > MAX_BYTES) throw new Error(`${file.name} is larger than 10 MB`);
-        const sign = await api<Sign>("/api/cloudinary/sign", { method: "POST" });
-        const fd = new FormData();
-        fd.append("file", file);
-        fd.append("api_key", sign.apiKey);
-        fd.append("timestamp", String(sign.timestamp));
-        fd.append("folder", sign.folder);
-        fd.append("signature", sign.signature);
-        const res = await fetch(`https://api.cloudinary.com/v1_1/${sign.cloudName}/image/upload`, { method: "POST", body: fd });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error?.message || "Upload failed");
+        const { url, publicId } = await uploadImage(file);
         await api(`/api/applications/${applicationId}`, {
           method: "PATCH",
-          json: { addScreenshot: { url: data.secure_url, publicId: data.public_id } },
+          json: { addScreenshot: { url, publicId } },
         });
       }
       onUploaded();

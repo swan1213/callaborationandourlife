@@ -1,7 +1,7 @@
 # TailorBid
 
 Tailored resumes, cover letters and job descriptions for full-time applications.
-Next.js 16 (App Router) · MongoDB Atlas · OpenAI · Cloudinary · Resend · deploys to Vercel.
+Next.js 16 (App Router) · MongoDB Atlas · OpenAI · Cloudinary (+ ImageKit fallback) · Resend · deploys to Vercel.
 
 ## Roles
 

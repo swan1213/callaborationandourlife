@@ -38,6 +38,7 @@ import Lightbox, { type Slide } from "@/components/Lightbox";
 import { PresenceAvatar, PresenceLabel, usePresence } from "@/components/Presence";
 import { api, fmtDate, fmtDateTime, Modal, Spinner } from "@/components/ui";
 import { isEmojiOnly } from "@/lib/emoji";
+import { uploadImage } from "@/lib/uploadImage";
 import { fmtMinutes, isEmptyReport, OUTCOME_LABEL, type WorkReport } from "@/lib/workReport";
 import { GroupAvatar, GroupDialog, type GroupMember } from "./groups";
 
@@ -82,7 +83,7 @@ type Thread = {
   typing: { _id: string; name: string }[];
   links: LinkInfo;
 };
-type Pending = { url: string; publicId: string; width: number; height: number };
+type Pending = { url: string; publicId: string; width?: number; height?: number };
 
 const POLL_MS = 3000;
 const MAX_MESSAGE = 4000;
@@ -387,7 +388,7 @@ export function ThreadView({ id, me, onRead, onBack }: { id: string; me: string;
     input.current?.focus();
   }
 
-  /** Uploads pasted, dropped or picked images straight to Cloudinary; they go out with the next message. */
+  /** Uploads pasted, dropped or picked images straight to image storage (Cloudinary, or ImageKit as the fallback); they go out with the next message. */
   async function addImages(files: File[]) {
     const images = files.filter((f) => f.type.startsWith("image/"));
     if (!images.length || editing) return;
@@ -400,20 +401,8 @@ export function ThreadView({ id, me, onRead, onBack }: { id: string; me: string;
       }
       setUploading((n) => n + 1);
       try {
-        const sign = await api<{ cloudName: string; apiKey: string; timestamp: number; folder: string; signature: string }>("/api/cloudinary/sign", {
-          method: "POST",
-          json: { kind: "chat" },
-        });
-        const fd = new FormData();
-        fd.append("file", file);
-        fd.append("api_key", sign.apiKey);
-        fd.append("timestamp", String(sign.timestamp));
-        fd.append("folder", sign.folder);
-        fd.append("signature", sign.signature);
-        const res = await fetch(`https://api.cloudinary.com/v1_1/${sign.cloudName}/image/upload`, { method: "POST", body: fd });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error?.message || "Upload failed");
-        setPending((p) => [...p, { url: data.secure_url, publicId: data.public_id, width: data.width, height: data.height }].slice(0, MAX_IMAGES));
+        const img = await uploadImage(file, "chat");
+        setPending((p) => [...p, img].slice(0, MAX_IMAGES));
       } catch (e) {
         toast.error("Image not added", (e as Error).message);
       } finally {

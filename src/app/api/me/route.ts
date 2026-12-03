@@ -7,7 +7,7 @@ import { monthStart } from "@/lib/query";
 import { isValidTimeZone } from "@/lib/tz";
 import { manualQueue } from "@/lib/manualQueue";
 import { InterviewRequest } from "@/lib/models/InterviewRequest";
-import { isOurCloudinaryUrl, SCREENSHOT_FOLDER } from "@/lib/cloudinary";
+import { isOurUploadUrl, SCREENSHOT_FOLDER } from "@/lib/uploads";
 import { AVATAR_PRESETS } from "@/components/Avatar";
 
 export const GET = handler(async () => {
@@ -72,7 +72,7 @@ export const PATCH = handler(async (req: Request) => {
     const ok =
       avatar === "" ||
       AVATAR_PRESETS.some((p) => `preset:${p.id}` === avatar) ||
-      (isOurCloudinaryUrl(avatar) && avatar.includes(`/${SCREENSHOT_FOLDER}/${user._id}/`));
+      (isOurUploadUrl(avatar) && avatar.includes(`/${SCREENSHOT_FOLDER}/${user._id}/`));
     if (!ok) throw new HttpError(400, "Invalid avatar");
     user.avatar = avatar;
   }

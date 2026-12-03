@@ -4,7 +4,7 @@ import { ChatConversation, ChatMessage, ChatRead, ChatTyping } from "@/lib/model
 import { User } from "@/lib/models/User";
 import { conversationFor } from "@/lib/chat";
 import { groupMembers, groupName, MAX_GROUP_MEMBERS, notifyAdded } from "@/lib/chatGroups";
-import { destroyAsset } from "@/lib/cloudinary";
+import { destroyAsset } from "@/lib/uploads";
 import { oid } from "@/lib/query";
 
 type Ctx = { params: Promise<{ id: string }> };

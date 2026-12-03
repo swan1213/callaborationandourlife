@@ -9,6 +9,7 @@ import { Avatar, AVATAR_PRESETS } from "@/components/Avatar";
 import { DEFAULT_TZ, timeZoneChoices, zoneName } from "@/lib/viewerTz";
 import SearchSelect from "@/components/SearchSelect";
 import { useToast } from "@/components/Alerts";
+import { uploadImage } from "@/lib/uploadImage";
 
 type Me = {
   user: {
@@ -354,7 +355,6 @@ function TimezoneCard({ role, value, onSaved }: { role: string; value: string; o
   );
 }
 
-type Sign = { cloudName: string; apiKey: string; timestamp: number; folder: string; signature: string };
 
 /** Click the avatar to choose a preset or upload a photo. */
 function AvatarPicker({ name, value, onSaved }: { name: string; value: string; onSaved: () => void }) {
@@ -372,17 +372,7 @@ function AvatarPicker({ name, value, onSaved }: { name: string; value: string; o
     setBusy(true);
     setError("");
     try {
-      const sign = await api<Sign>("/api/cloudinary/sign", { method: "POST" });
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("api_key", sign.apiKey);
-      fd.append("timestamp", String(sign.timestamp));
-      fd.append("folder", sign.folder);
-      fd.append("signature", sign.signature);
-      const res = await fetch(`https://api.cloudinary.com/v1_1/${sign.cloudName}/image/upload`, { method: "POST", body: fd });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error?.message || "Upload failed");
-      setPick(data.secure_url);
+      setPick((await uploadImage(file)).url);
     } catch (e) {
       setError((e as Error).message);
     } finally {

@@ -58,7 +58,7 @@ const ChatMessageSchema = new Schema(
     senderName: { type: String, default: "" },
     /** Text; may be empty when the message is only images. */
     body: { type: String, default: "" },
-    /** Pasted or attached images (Cloudinary). */
+    /** Pasted or attached images (Cloudinary or ImageKit). */
     images: {
       type: [{ _id: false, url: { type: String, required: true }, publicId: { type: String, default: "" }, width: Number, height: Number }],
       default: [],

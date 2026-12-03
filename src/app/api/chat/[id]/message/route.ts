@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { handler, HttpError, requireUser } from "@/lib/auth";
 import { ChatConversation, ChatMessage } from "@/lib/models/Chat";
 import { conversationFor, EDIT_WINDOW_MS, MAX_MESSAGE, messageOut, preview, type ChatMsg } from "@/lib/chat";
-import { destroyAsset } from "@/lib/cloudinary";
+import { destroyAsset } from "@/lib/uploads";
 import { oid } from "@/lib/query";
 
 type Ctx = { params: Promise<{ id: string }> };

@@ -4,7 +4,7 @@ import { canManageProfile, handler, HttpError, requireUser } from "@/lib/auth";
 import { Application } from "@/lib/models/Application";
 import "@/lib/models/Profile";
 import { User } from "@/lib/models/User";
-import { destroyAsset, isOurCloudinaryUrl, SCREENSHOT_FOLDER } from "@/lib/cloudinary";
+import { destroyAsset, isOurUploadUrl, SCREENSHOT_FOLDER } from "@/lib/uploads";
 import { oid } from "@/lib/query";
 import { withReadFlags } from "@/lib/postingReads";
 import { markViewed } from "@/lib/appViews";
@@ -42,8 +42,8 @@ export const PATCH = handler(async (req: Request, { params }: Ctx) => {
 
   if (body.addScreenshot) {
     const { url, publicId } = body.addScreenshot;
-    if (!url || !isOurCloudinaryUrl(url)) throw new HttpError(400, "Invalid screenshot URL");
-    // Screenshots must come from the bidder's own upload folder (see /api/cloudinary/sign).
+    if (!url || !isOurUploadUrl(url)) throw new HttpError(400, "Invalid screenshot URL");
+    // Screenshots must come from the bidder's own upload folder (see /api/uploads/sign).
     const folder = `${SCREENSHOT_FOLDER}/${app.user}/`;
     if (typeof publicId !== "string" || !publicId.startsWith(folder) || !url.includes(`/${publicId}`))
       throw new HttpError(400, "Screenshot must be uploaded by the bidder of this application");

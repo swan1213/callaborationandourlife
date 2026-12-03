@@ -76,7 +76,7 @@ const normalize = (path: string) =>
 
 const CATEGORY: [RegExp, string][] = [
   [/^\/api\/auth/, "auth"],
-  [/^\/api\/(admin\/)?applications|^\/api\/cloudinary/, "application"],
+  [/^\/api\/(admin\/)?applications|^\/api\/uploads/, "application"],
   [/^\/api\/interviews/, "interview"],
   [/^\/api\/admin\/(users|assignments)|^\/api\/me(\/|$)/, "account"],
   [/^\/api\/(admin\/)?profiles/, "profile"],
@@ -126,7 +126,7 @@ function describe(method: string, key: string, body: Record<string, unknown> | n
 }
 
 // Frequent, low-value calls kept out of the log.
-const SKIP = [/^\/api\/notifications\/:id\/read$/, /^\/api\/notifications\/read-all$/, /^\/api\/applications\/:id\/read$/, /^\/api\/reads/, /^\/api\/cloudinary\/sign$/];
+const SKIP = [/^\/api\/notifications\/:id\/read$/, /^\/api\/notifications\/read-all$/, /^\/api\/applications\/:id\/read$/, /^\/api\/reads/, /^\/api\/uploads\/sign$/];
 const FILE_GETS = [/\/download$/, /\/export$/, /\/documents$/];
 
 /**

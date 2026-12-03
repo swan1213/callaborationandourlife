@@ -7,6 +7,7 @@ import SearchSelect from "./SearchSelect";
 import { Alert, api, Badge, downloadFile, Modal, Spinner, useAsync } from "./ui";
 import { useToast } from "./Alerts";
 import { fromTzInput, fromWallTime, toTzInput, tzAbbr, tzDayKey, tzParts } from "@/lib/viewerTz";
+import { uploadImage } from "@/lib/uploadImage";
 
 const STEP_OPTIONS = Array.from({ length: 10 }, (_, k) => k + 1).map((n) => ({ value: String(n), label: `Step ${n}${n === 1 ? " (initial)" : ""}` }));
 
@@ -163,9 +164,8 @@ export function useTick(ms = 30_000) {
 /* -------------------------------------------------- screenshot uploader */
 
 type Shot = { url: string; publicId: string };
-type Sign = { cloudName: string; apiKey: string; timestamp: number; folder: string; signature: string };
 
-/** Drag & drop / paste (Ctrl+V anywhere) / browse image uploader straight to Cloudinary. */
+/** Drag & drop / paste (Ctrl+V anywhere) / browse image uploader straight to image storage (Cloudinary, or ImageKit as the fallback). */
 export function ScreenshotDrop({ value, onChange, max = 5 }: { value: Shot[]; onChange: (v: Shot[]) => void; max?: number }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -182,17 +182,8 @@ export function ScreenshotDrop({ value, onChange, max = 5 }: { value: Shot[]; on
       const added: Shot[] = [];
       for (const file of images) {
         if (file.size > 10 * 1024 * 1024) throw new Error(`${file.name} is larger than 10 MB`);
-        const sign = await api<Sign>("/api/cloudinary/sign", { method: "POST" });
-        const fd = new FormData();
-        fd.append("file", file);
-        fd.append("api_key", sign.apiKey);
-        fd.append("timestamp", String(sign.timestamp));
-        fd.append("folder", sign.folder);
-        fd.append("signature", sign.signature);
-        const res = await fetch(`https://api.cloudinary.com/v1_1/${sign.cloudName}/image/upload`, { method: "POST", body: fd });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error?.message || "Upload failed");
-        added.push({ url: data.secure_url, publicId: data.public_id });
+        const { url, publicId } = await uploadImage(file);
+        added.push({ url, publicId });
       }
       onChange([...valueRef.current, ...added]);
     } catch (e) {

@@ -5,7 +5,7 @@ import { User } from "@/lib/models/User";
 import { Application } from "@/lib/models/Application";
 import { conversationFor, markRead, MAX_IMAGES, MAX_MESSAGE, messageOut, preview, type ChatMsg as Msg } from "@/lib/chat";
 import { notifyChatMessage } from "@/lib/chatNotify";
-import { isOurCloudinaryUrl } from "@/lib/cloudinary";
+import { isOurUploadUrl } from "@/lib/uploads";
 import { oid } from "@/lib/query";
 import type { Types } from "mongoose";
 
@@ -115,7 +115,7 @@ export const GET = quietHandler(async (req: Request, { params }: Ctx) => {
 
 /**
  * POST { body, images?, replyTo?, mentions? } — sends a message.
- * images: [{ url, publicId, width, height }] uploaded to our Cloudinary; replyTo: a message id in this conversation;
+ * images: [{ url, publicId, width, height }] uploaded to our image storage; replyTo: a message id in this conversation;
  * mentions: account ids picked from the @ list, plus "admins" for every admin (kept only when "@Name" / "@admins"
  * is still in the text).
  */
@@ -127,7 +127,7 @@ export const POST = handler(async (req: Request, { params }: Ctx) => {
   if (body.length > MAX_MESSAGE) throw new HttpError(400, `Messages can be at most ${MAX_MESSAGE} characters`);
 
   const images: ChatImage[] = (Array.isArray(b?.images) ? b.images : [])
-    .filter((i: { url?: unknown }) => typeof i?.url === "string" && isOurCloudinaryUrl(i.url))
+    .filter((i: { url?: unknown }) => typeof i?.url === "string" && isOurUploadUrl(i.url))
     .slice(0, MAX_IMAGES)
     .map((i: { url: string; publicId?: unknown; width?: unknown; height?: unknown }) => ({
       url: i.url,

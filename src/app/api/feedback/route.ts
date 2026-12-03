@@ -2,7 +2,7 @@ import { after, NextResponse } from "next/server";
 import { handler, HttpError, requireUser } from "@/lib/auth";
 import { Feedback } from "@/lib/models/Feedback";
 import { User } from "@/lib/models/User";
-import { isOurCloudinaryUrl, SCREENSHOT_FOLDER } from "@/lib/cloudinary";
+import { isOurUploadUrl, SCREENSHOT_FOLDER } from "@/lib/uploads";
 import { appUrl, sendEmail } from "@/lib/email";
 import { feedbackEmail } from "@/lib/messageEmails";
 import { notify } from "@/lib/inbox";
@@ -33,7 +33,7 @@ export const POST = handler(async (req: Request) => {
   const folder = `${SCREENSHOT_FOLDER}/${user._id}/`;
   const screenshots = ((b.screenshots as { url?: string; publicId?: string }[]) ?? []).map((s) => ({ url: String(s?.url ?? ""), publicId: String(s?.publicId ?? "") }));
   if (screenshots.length > 10) throw new HttpError(400, "Attach at most 10 screenshots");
-  if (screenshots.some((s) => !isOurCloudinaryUrl(s.url) || !s.publicId.startsWith(folder) || !s.url.includes(`/${s.publicId}`))) throw new HttpError(400, "Invalid screenshot");
+  if (screenshots.some((s) => !isOurUploadUrl(s.url) || !s.publicId.startsWith(folder) || !s.url.includes(`/${s.publicId}`))) throw new HttpError(400, "Invalid screenshot");
 
   const fb = await Feedback.create({ user: user._id, userName: user.name, userEmail: user.email, role: user.role, category, subject, message, screenshots });
   after(async () => {
