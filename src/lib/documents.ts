@@ -469,6 +469,10 @@ async function atsResumeDocx(r: ResumeContent, a: AtsSpec): Promise<Buffer> {
       children.push(k.p([k.run(e.university, { bold: true }), ...(rest ? [k.run(` | ${rest}`)] : [])], { after: i === r.education.length - 1 ? 0 : 30 }));
     });
   }
+  if (r.certifications?.length) {
+    section(L.sections.certifications);
+    r.certifications.forEach((c, i) => children.push(k.p([k.run(c)], { after: i === r.certifications.length - 1 ? 0 : 30 })));
+  }
   return Packer.toBuffer(docxShell(children, MARGIN, a.docxFont, ATS_INK));
 }
 
@@ -605,6 +609,13 @@ async function atsResumePdf(r: ResumeContent, a: AtsSpec): Promise<PDFDocument> 
       if (i) w.y -= 1.5;
       const rest = educationRest(e);
       k.para([{ text: e.university, bold: true }, ...(rest ? [{ text: ` | ${rest}` }] : [])]);
+    });
+  }
+  if (r.certifications?.length) {
+    section(L.sections.certifications);
+    r.certifications.forEach((c, i) => {
+      if (i) w.y -= 1.5;
+      k.para([{ text: c }]);
     });
   }
   return doc;

@@ -31,7 +31,7 @@ export type ResumeContent = {
   experience: ResumeExperience[];
   projects?: ResumeProject[];
   education: { university: string; degree: string; field: string; startDate: string; endDate: string }[];
-  /** Kept for older records; not rendered (the prompt forbids a Certifications section). */
+  /** Copied word for word from the profile at generation (never written by the AI); shown after Education. */
   certifications: string[];
 };
 
@@ -175,6 +175,17 @@ const unbold = (s: string) => s.replace(/\*\*/g, "").trim();
 
 /* ---------------------------------------------------- candidate profile */
 
+/** How each job is tailored: same job and level, title and duties reframed toward the posting. */
+const EXPERIENCE_TAILORING = `For each job, keep the core of the role and its duties but align them with the target job:
+- Job title: you may adjust it toward the target position while it stays the same job: keep the original level words
+  exactly (never add or drop Senior, Lead, Staff, Principal, Manager, Head, Architect and the like) and keep its role
+  noun (an Engineer stays an Engineer, an Analyst an Analyst). Add or swap the focus area the posting cares about, e.g.
+  "Software Engineer" -> "Software Engineer, Data Platform" or "Backend Software Engineer"; "Data Analyst" -> "Data
+  Analyst, Machine Learning". No company names, at most 8 words. Keep the original title when no honest focus fits.
+- Duties: rewrite that job's bullets around the target job's responsibilities, technologies and keywords, built on what
+  the job actually involved (its systems, domain and results). Reframe and emphasize what matches the posting; do not
+  copy the original wording, and do not move work from one job to another.`;
+
 /** The base resume passed as {{CANDIDATE_PROFILE}}. Facts here are authoritative. */
 export function candidateProfileText(p: ProfileFields) {
   const lines: string[] = [];
@@ -187,7 +198,7 @@ export function candidateProfileText(p: ProfileFields) {
   if (p.summary) lines.push("", "Summary:", p.summary);
   if (p.skills?.length) lines.push("", `Skills: ${p.skills.join(", ")}`);
   if (p.experience?.length) {
-    lines.push("", "Experience (reverse chronological; keep these job titles, companies, locations and dates exactly):");
+    lines.push("", `Experience (reverse chronological; keep these companies, locations and dates exactly). ${EXPERIENCE_TAILORING}`);
     for (const e of p.experience) {
       lines.push("", `Job title: ${e.title}`, `Company - location: ${e.company}${e.location ? ` - ${e.location}` : ""}`, `Dates: ${formatRange(e.startDate ?? "", e.endDate ?? "", !!e.current)}`);
       if (e.description) lines.push("Original responsibilities:", ...e.description.split("\n").map((l) => `• ${stripBullet(l)}`).filter((l) => l.length > 2));
@@ -197,6 +208,13 @@ export function candidateProfileText(p: ProfileFields) {
     lines.push("", "Education:");
     for (const e of p.education) lines.push(`${e.university}${e.degree || e.field ? ` - ${[e.degree, e.field].filter(Boolean).join(", ")}` : ""}${e.startDate || e.endDate ? ` (${formatRange(e.startDate ?? "", e.endDate ?? "")})` : ""}`);
   }
+  const certs = (p.certifications ?? []).map((c) => c.trim()).filter(Boolean);
+  if (certs.length)
+    lines.push(
+      "",
+      `Certifications (the application prints these itself, one line each, in a CERTIFICATIONS section after Education: do not write a certifications section, and keep the resume short enough that these ${certs.length} extra lines still fit on the one page):`,
+      ...certs.map((c) => `• ${c}`)
+    );
   if (p.professionalTitle) lines.push("", `Professional title: ${p.professionalTitle}`);
   if (p.about?.trim()) lines.push("", "About this candidate (background and guidance from their manager):", p.about.trim());
   if (p.resumeReference?.trim())
@@ -276,7 +294,9 @@ contact details (the application adds the header). Start every section title on 
 the words SUMMARY, SKILLS, EXPERIENCE, PROJECTS and EDUCATION in the titles of those sections (for example
 "# PROFESSIONAL SUMMARY", "# TECHNICAL SKILLS"). In the skills section, write one line per category as
 "Category Name: skill, skill, skill". In the experience section, write each job as a title line, a company line, a
-"Location | Dates" line, then its bullets, each starting with "• ". In the projects section, write each project as its
+"Location | Dates" line, then its bullets, each starting with "• ". The title line may be the job title tailored as the
+candidate profile's experience rules describe (same level and role, focus aligned to this posting); this overrides any
+instruction above to keep job titles word for word. In the projects section, write each project as its
 name on its own line, then its lines, each starting with "• ".
 
 Then output exactly these two lines:
@@ -640,6 +660,28 @@ ALSO USE IF THEY FIT: ${before.softMissing.join(", ") || "none"}`;
   return result;
 }
 
+/** Words that set a title's level; a tailored job title must keep exactly the original's. */
+const LEVEL_WORDS = new Set(["junior", "jr", "associate", "senior", "sr", "lead", "staff", "principal", "distinguished", "head", "chief", "director", "vp", "manager", "architect", "founding", "intern"]);
+const titleWords = (s: string) => s.toLowerCase().replace(/[^a-z0-9+#]+/g, " ").trim().split(" ").filter(Boolean);
+const levelOf = (s: string) => [...new Set(titleWords(s).map((w) => (w === "sr" ? "senior" : w === "jr" ? "junior" : w)).filter((w) => LEVEL_WORDS.has(w)))].sort().join(",");
+
+/**
+ * The AI's job title for a role, tailored to the posting, when it is still the same job: same level words (never
+ * promoted or demoted), the original's role noun kept ("Engineer" stays an engineer, "Analyst" an analyst), no company
+ * name, short. Anything else falls back to the profile's title.
+ */
+export function tailoredJobTitle(original: string, proposed: string | undefined, company = "") {
+  const t = cleanResume(unbold(proposed ?? "")).replace(/\s+/g, " ").trim();
+  if (!original.trim()) return original;
+  if (!t || t.length > 70 || titleWords(t).length > 9) return original;
+  if (company && titleWords(company).length && titleWords(t).join(" ").includes(titleWords(company).join(" "))) return original;
+  if (levelOf(t) !== levelOf(original)) return original;
+  const base = titleWords(original.replace(/\s*[([].*$/, "")).filter((w) => !LEVEL_WORDS.has(w));
+  const noun = base[base.length - 1];
+  if (noun && !titleWords(t).some((w) => w === noun || w === `${noun}s`)) return original;
+  return t;
+}
+
 /** Whether a headline is just the posting's job title again (letter case, punctuation and "(Remote)" aside). */
 function sameTitle(headline: string | undefined, jobTitle: string) {
   const key = (s: string) => s.replace(/\s*[([].*$/, "").toLowerCase().replace(/[^a-z0-9+#]+/g, "");
@@ -754,8 +796,8 @@ export async function generateApplication(
   // title gives way to the profile's professional title.
   if (sameTitle(parsed.headline, role)) parsed.headline = "";
 
-  // Match parsed experience to profile roles (by company name, then by order); titles, companies and dates come from
-  // the profile exactly.
+  // Match parsed experience to profile roles (by company name, then by order); companies and dates come from the
+  // profile exactly, the title is the AI's tailored one when it is still the same job (tailoredJobTitle).
   const used = new Set<number>();
   const experience: ResumeExperience[] = profile.experience.map((e, i) => {
     let idx = parsed.experience.findIndex((x, j) => !used.has(j) && norm(x.companyLine).includes(norm(e.company)));
@@ -764,7 +806,7 @@ export async function generateApplication(
     const bullets = (idx >= 0 ? parsed.experience[idx].bullets : []).map((b) => cleanResume(b)).filter(Boolean);
     return {
       company: e.company,
-      title: e.title || "",
+      title: tailoredJobTitle(e.title || "", idx >= 0 ? parsed.experience[idx].title : "", e.company),
       location: e.location || "",
       startDate: e.startDate || "",
       endDate: e.current ? "" : e.endDate || "",
@@ -810,7 +852,7 @@ export async function generateApplication(
       startDate: e.startDate || "",
       endDate: e.endDate || "",
     })),
-    certifications: [],
+    certifications: [...new Set((profile.certifications ?? []).map((c) => c.trim()).filter(Boolean))],
   };
 
   // The reply had no cover letter: write it with a dedicated request.

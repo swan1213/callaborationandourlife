@@ -214,6 +214,7 @@ export function resumeText(r: ResumeContent) {
     ...r.experience.flatMap((e) => [e.title, e.company, e.description ?? "", ...e.bullets]),
     ...(r.projects ?? []).flatMap((p) => [p.name, p.description ?? "", ...(p.techStack ?? []), ...p.bullets]),
     ...r.education.flatMap((e) => [e.degree, e.field, e.university]),
+    ...(r.certifications ?? []),
   ]
     .filter(Boolean)
     .join("\n")

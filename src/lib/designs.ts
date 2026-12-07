@@ -43,7 +43,7 @@ export type AtsResumeLayout = {
   entryGap: number;
   /** Rule colour (hex, no "#"), under the header and each section heading. */
   rule: string;
-  sections: { summary: string; skills: string; experience: string; projects: string; education: string };
+  sections: { summary: string; skills: string; experience: string; projects: string; education: string; certifications: string };
 };
 
 const PROMPT_LAYOUT: AtsResumeLayout = {
@@ -62,7 +62,7 @@ const PROMPT_LAYOUT: AtsResumeLayout = {
   bulletAfter: 1.5,
   entryGap: 4,
   rule: "000000",
-  sections: { summary: "Professional Summary", skills: "Core Skills", experience: "Professional Experience", projects: "Selected Projects", education: "Education" },
+  sections: { summary: "Professional Summary", skills: "Core Skills", experience: "Professional Experience", projects: "Selected Projects", education: "Education", certifications: "Certifications" },
 };
 
 const SANS_CSS = "Calibri, Carlito, 'Segoe UI', Arial, sans-serif";

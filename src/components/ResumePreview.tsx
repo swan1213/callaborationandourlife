@@ -65,7 +65,7 @@ export function AtsResume({ r, a }: { r: ResumeContent; a: AtsSpec }) {
   const L = a.resume;
   const skills = atsSkillLines(r);
   const eduDate = (e: ResumeContent["education"][number]) => (e.endDate ? range("", e.endDate).replace(/^ - /, "") : range(e.startDate, e.endDate));
-  const order = [r.summary && "summary", skills.length && "skills", r.experience.length && "experience", r.projects?.length && "projects", r.education.length && "education"].filter(Boolean);
+  const order = [r.summary && "summary", skills.length && "skills", r.experience.length && "experience", r.projects?.length && "projects", r.education.length && "education", r.certifications?.length && "certifications"].filter(Boolean);
   const H = ({ id }: { id: keyof AtsSpec["resume"]["sections"] }) => (
     <AtsHeading a={a} first={order[0] === id}>
       {L.sections[id]}
@@ -127,6 +127,16 @@ export function AtsResume({ r, a }: { r: ResumeContent; a: AtsSpec }) {
             <div key={i} style={{ marginTop: i ? 2 : 0 }}>
               <b>{e.university}</b>
               {[[e.degree, e.field].filter(Boolean).join(", "), eduDate(e)].filter(Boolean).map((x) => ` | ${x}`).join("")}
+            </div>
+          ))}
+        </>
+      )}
+      {!!r.certifications?.length && (
+        <>
+          <H id="certifications" />
+          {r.certifications.map((c, i) => (
+            <div key={i} style={{ marginTop: i ? 2 : 0 }}>
+              {c}
             </div>
           ))}
         </>

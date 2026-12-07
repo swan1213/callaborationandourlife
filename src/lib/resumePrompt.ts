@@ -167,7 +167,9 @@ Focus on approximately 18 to 25 high-value skills.
 
 ## 7. PROFESSIONAL EXPERIENCE
 
-Preserve the candidate's actual employers, job titles, and employment dates.
+Preserve the candidate's actual employers and employment dates. Keep the core of each role and its duties, but align
+the job title and the bullets with the target job as the candidate profile's experience rules describe (same level and
+role; focus and wording tailored to this posting).
 
 Use reverse chronological order.
 
@@ -209,7 +211,7 @@ Include measurable results only when verified.
 
 Do not invent metrics or responsibilities.
 
-Do not repeat specializations in job titles.
+Use at most one focus area per job title, and do not give every job the same one.
 
 Keep company information directly under the role title with minimal spacing.
 

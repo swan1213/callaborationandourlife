@@ -155,5 +155,6 @@ export function resumeToText(r: ResumeContent) {
     lines.push("", "EDUCATION");
     for (const e of r.education) lines.push(`${[e.degree, e.field].filter(Boolean).join(", ")}, ${e.university} (${formatRange(e.startDate, e.endDate)})`);
   }
+  if (r.certifications?.length) lines.push("", "CERTIFICATIONS", ...r.certifications);
   return lines.join("\n").trim();
 }

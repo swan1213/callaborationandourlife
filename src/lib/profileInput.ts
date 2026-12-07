@@ -5,8 +5,9 @@ import { isDesignId } from "./designs";
 import { PROFILE_GROUP_TEXT_KEYS, SALARY_CURRENCIES, SALARY_PERIODS, WORK_SETUPS } from "./profileFields";
 
 const s = (v: unknown) => (typeof v === "string" ? v.trim() : "");
-const list = (v: unknown) =>
-  (Array.isArray(v) ? v : typeof v === "string" ? v.split(/[,\n]/) : []).map(s).filter(Boolean);
+/** A list from an array, or from text split on commas / new lines (`lines`: new lines only, for names that contain commas). */
+const list = (v: unknown, lines = false) =>
+  (Array.isArray(v) ? v : typeof v === "string" ? v.split(lines ? /\n/ : /[,\n]/) : []).map(s).filter(Boolean);
 const ym = (v: unknown) => {
   const t = s(v);
   if (t && !/^\d{4}(-\d{2})?$/.test(t)) throw new HttpError(400, `Dates must be YYYY-MM (got "${t}")`);
@@ -42,7 +43,7 @@ export function profileUpdate(body: Record<string, unknown>) {
   if (!s(body.location) && (s(body.city) || s(body.state)))
     out.location = [s(body.city), s(body.state)].filter(Boolean).join(", ");
   if ("skills" in body) out.skills = list(body.skills);
-  if ("certifications" in body) out.certifications = list(body.certifications);
+  if ("certifications" in body) out.certifications = list(body.certifications, true); // "one per line": titles like "Vector, Graph, and DynamoDB" keep their commas
   if ("active" in body) out.active = !!body.active;
   if ("companyCooldownDays" in body) {
     const raw = body.companyCooldownDays;
